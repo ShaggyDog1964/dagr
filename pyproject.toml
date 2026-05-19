@@ -1,0 +1,70 @@
+[project]
+name = "econguard"
+version = "0.1.0"
+description = "Causal identification contracts for production econometrics and AI-native research pipelines"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+keywords = ["econometrics", "causal-inference", "difference-in-differences", "instrumental-variables", "MCP"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "pydantic>=2.7",
+    "polars>=1.0",
+    "rich>=13.0",
+    "structlog>=24.0",
+    "fastapi>=0.111",
+    "uvicorn>=0.30",
+    "mcp>=1.0",
+    "scipy>=1.13",
+    "statsmodels>=0.14",
+    "numpy>=2.0",
+]
+
+[project.optional-dependencies]
+estimators = [
+    "pyfixest>=0.25",
+    "linearmodels>=6.0",
+    "doubleml>=0.9",
+]
+r-bridge = ["rpy2>=3.5"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "hypothesis>=6.100",
+    "ruff>=0.4",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+]
+
+[project.scripts]
+econguard = "econguard.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "ANN", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/econguard/__init__.py" = ["ANN"]
+"src/econguard/*/__init__.py" = ["ANN"]
+"tests/**/*.py" = ["ANN", "S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=econguard --cov-report=term-missing --cov-fail-under=80"
