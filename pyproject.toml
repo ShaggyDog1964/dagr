@@ -58,7 +58,18 @@ select = ["E", "F", "I", "N", "W", "UP", "ANN", "B", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 "src/econguard/__init__.py" = ["ANN"]
 "src/econguard/*/__init__.py" = ["ANN"]
-"tests/**/*.py" = ["ANN", "S101"]
+"src/econguard/contracts/base.py" = ["ANN401"]
+"src/econguard/contracts/did.py" = ["ANN401"]
+"src/econguard/contracts/iv.py" = ["ANN401"]
+# N806: X and R are conventional uppercase names in econometrics (design matrix, restriction matrix)
+"src/econguard/validators/did.py" = ["ANN401", "N806"]
+"src/econguard/validators/iv.py" = ["ANN401", "N806"]
+"src/econguard/sensitivity/spec_curve.py" = ["ANN401", "N806"]
+# ANN401: wrapper(*args: Any) is idiomatic for pass-through decorators; UP047: TypeVar clearer
+"src/econguard/contracts/guard.py" = ["ANN401", "UP047"]
+# SIM108: if/else is clearer than ternary for multi-line output logic in server code
+"src/econguard/server/mcp_server.py" = ["SIM108"]
+"tests/**/*.py" = ["ANN", "S101", "B017"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -68,3 +79,8 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=econguard --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.run]
+omit = [
+    "src/econguard/server/mcp_server.py",  # requires live MCP transport; tested via integration
+]
