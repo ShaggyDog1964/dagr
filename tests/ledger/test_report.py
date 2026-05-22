@@ -2,7 +2,6 @@
 """Tests for IdentificationReport."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
@@ -12,9 +11,6 @@ from econguard.ledger.ledger import AuditLedger
 from econguard.ledger.report import (
     EstimationSection,
     IdentificationReport,
-    OsterSection,
-    RambachanRothSection,
-    SpecCurveSection,
     ValidationSection,
 )
 from econguard.types import Assumption, Estimand

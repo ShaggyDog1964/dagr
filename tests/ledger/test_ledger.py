@@ -37,9 +37,8 @@ class TestAuditLedgerContextManager:
 
     def test_exit_does_not_suppress_exceptions(self, tmp_path: Path) -> None:
         contract = _make_contract()
-        with pytest.raises(RuntimeError):
-            with AuditLedger(contract, output_dir=tmp_path):
-                raise RuntimeError("deliberate error")
+        with pytest.raises(RuntimeError), AuditLedger(contract, output_dir=tmp_path):
+            raise RuntimeError("deliberate error")
 
     def test_exit_writes_ledger_file(self, tmp_path: Path) -> None:
         contract = _make_contract()

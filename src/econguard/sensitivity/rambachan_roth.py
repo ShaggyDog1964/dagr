@@ -24,10 +24,12 @@ Reference: Rambachan & Roth (2023), "A More Credible Approach to Parallel
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from scipy.stats import norm
+
+from econguard.types import Verdict
 
 if TYPE_CHECKING:
     from econguard.estimators.results import EconGuardResults
@@ -65,6 +67,7 @@ class RambachanRothReport:
     pre_period_max_abs: float
     alpha: float
     interpretation: str
+    verdict: Verdict = field(default=Verdict.VALID)
 
 
 class RambachanRothSensitivity:
@@ -174,10 +177,18 @@ class RambachanRothSensitivity:
             f"Estimate excludes zero up to {bd_str}."
         )
 
+        if breakdown is None:
+            rr_verdict = Verdict.VALID
+        elif breakdown == 0.0:
+            rr_verdict = Verdict.INVALID
+        else:
+            rr_verdict = Verdict.VALID_CONDITIONAL
+
         return RambachanRothReport(
             bands=bands,
             breakdown_m_bar=breakdown,
             pre_period_max_abs=pre_period_max_abs,
             alpha=self.config.alpha,
             interpretation=interpretation,
+            verdict=rr_verdict,
         )

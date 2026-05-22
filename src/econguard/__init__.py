@@ -22,7 +22,12 @@ from econguard.contracts.results import ValidationResult, ValidationSuiteResult
 from econguard.estimators.results import EconGuardResults, PointEstimate
 from econguard.exceptions import ContractViolationError, IdentificationError
 from econguard.ledger.ledger import AuditLedger
-from econguard.ledger.report import IdentificationReport
+from econguard.ledger.report import (
+    EstimatesSection,
+    IdentificationReport,
+    IdentificationSection,
+    SensitivitySummary,
+)
 from econguard.sensitivity.config import SensitivityConfig
 from econguard.sensitivity.oster import OsterConfig, OsterDelta, OsterReport
 from econguard.sensitivity.rambachan_roth import (
@@ -64,6 +69,9 @@ __all__: list[str] = [
     "SpecificationCurveEngine",
     "AuditLedger",
     "IdentificationReport",
+    "IdentificationSection",
+    "EstimatesSection",
+    "SensitivitySummary",
     "activate_contract",
     "get_active_contract",
     "requires_contract",

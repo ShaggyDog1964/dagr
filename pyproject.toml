@@ -39,6 +39,11 @@ dev = [
     "ruff>=0.4",
     "mypy>=1.10",
     "pre-commit>=3.7",
+    "jupyter>=1.0",
+    "nbconvert>=7.0",
+    "ipykernel>=6.0",
+    "matplotlib>=3.8",
+    "httpx>=0.27",
 ]
 
 [project.scripts]
@@ -69,7 +74,11 @@ select = ["E", "F", "I", "N", "W", "UP", "ANN", "B", "SIM"]
 "src/econguard/contracts/guard.py" = ["ANN401", "UP047"]
 # SIM108: if/else is clearer than ternary for multi-line output logic in server code
 "src/econguard/server/mcp_server.py" = ["SIM108"]
-"tests/**/*.py" = ["ANN", "S101", "B017"]
+# ANN401: attach_sensitivity accepts Union[RambachanRothReport, OsterReport, SpecCurveReport]
+# typed as Any to avoid a circular dependency through the report module
+"src/econguard/ledger/ledger.py" = ["ANN401"]
+"tests/**/*.py" = ["ANN", "S101", "B017", "ANN001", "ANN201"]
+"notebooks/**/*.py" = ["ANN", "S101", "E402", "F401", "T201"]
 
 [tool.mypy]
 python_version = "3.12"
