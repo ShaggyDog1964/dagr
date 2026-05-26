@@ -121,6 +121,43 @@ def _cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_serve(args: argparse.Namespace) -> None:
+    """Start the EconGuard FastAPI REST API via uvicorn."""
+    try:
+        import uvicorn
+    except ImportError:
+        print(
+            "Error: uvicorn is required for 'econguard serve'.\n"
+            "It should be installed automatically with econguard.\n"
+            "Try: pip install 'uvicorn[standard]'",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    from econguard.server.api import create_app
+
+    host: str = args.host
+    port: int = args.port
+    ledger_dir: str = args.ledger_dir
+    reload: bool = getattr(args, "reload", False)
+
+    print(f"EconGuard API starting on http://{host}:{port}")
+    print(f"  Ledger directory: {ledger_dir}")
+    print(f"  OpenAPI docs:     http://{host}:{port}/docs")
+    print(f"  Health check:     http://{host}:{port}/health")
+    print()
+
+    application = create_app(ledger_dir=ledger_dir)
+
+    uvicorn.run(
+        application,
+        host=host,
+        port=port,
+        log_level="info",
+        reload=reload,
+    )
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Build the top-level argument parser."""
     parser = argparse.ArgumentParser(
@@ -156,6 +193,36 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     rep_p.add_argument("--output", default=None, help="Write report to this path.")
 
+    # ── serve ─────────────────────────────────────────────────────────────────
+    serve_p = subparsers.add_parser(
+        "serve",
+        help="Start the EconGuard REST API server (FastAPI + uvicorn).",
+    )
+    serve_p.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host interface to bind to (default: 127.0.0.1).",
+    )
+    serve_p.add_argument(
+        "--port",
+        type=int,
+        default=8080,
+        help="Port to listen on (default: 8080).",
+    )
+    serve_p.add_argument(
+        "--ledger-dir",
+        default="./artifacts",
+        dest="ledger_dir",
+        metavar="DIR",
+        help="Directory for audit ledger files (default: ./artifacts).",
+    )
+    serve_p.add_argument(
+        "--reload",
+        action="store_true",
+        default=False,
+        help="Enable auto-reload on code changes (development mode).",
+    )
+
     return parser
 
 
@@ -172,6 +239,7 @@ def app() -> None:
         "version": _cmd_version,
         "validate": _cmd_validate,
         "report": _cmd_report,
+        "serve": _cmd_serve,
     }
 
     handler = dispatch.get(args.command)
@@ -179,4 +247,5 @@ def app() -> None:
         parser.print_help()
         sys.exit(1)
 
-    sys.exit(handler(args))
+    result = handler(args)
+    sys.exit(0 if result is None else result)

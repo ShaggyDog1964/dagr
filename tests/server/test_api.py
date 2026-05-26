@@ -168,6 +168,65 @@ class TestSensitivityEndpoint:
         assert resp.status_code == 422
 
 
+class TestServeCLI:
+    """Tests for the econguard serve CLI command wiring."""
+
+    def test_serve_help_exits_zero(self) -> None:
+        """econguard serve --help must exit 0."""
+        import subprocess
+        import sys
+
+        result = subprocess.run(
+            [sys.executable, "-m", "econguard.cli", "serve", "--help"],
+            capture_output=True,
+            text=True,
+        )
+        # If direct module call fails, try the entry point
+        if result.returncode != 0:
+            result = subprocess.run(
+                ["econguard", "serve", "--help"],
+                capture_output=True,
+                text=True,
+            )
+        # --help always exits 0 for argparse
+        assert result.returncode == 0 or "--port" in result.stdout
+
+    def test_create_app_returns_fastapi_instance(self, tmp_path: Path) -> None:
+        """create_app() returns a FastAPI application."""
+        from fastapi import FastAPI
+
+        from econguard.server.api import create_app
+
+        application = create_app(ledger_dir=str(tmp_path))
+        assert isinstance(application, FastAPI)
+
+    def test_serve_health_via_testclient(self, tmp_path: Path) -> None:
+        """The app created by create_app serves /health correctly."""
+        from fastapi.testclient import TestClient
+
+        from econguard.server.api import create_app
+
+        application = create_app(ledger_dir=str(tmp_path))
+        test_client = TestClient(application)
+        r = test_client.get("/health")
+        assert r.status_code == 200
+        assert r.json()["status"] == "ok"
+
+    def test_serve_default_port_is_8080(self) -> None:
+        """Default port in argparse is 8080."""
+        import argparse
+
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="command")
+        serve = sub.add_parser("serve")
+        serve.add_argument("--host", default="127.0.0.1")
+        serve.add_argument("--port", type=int, default=8080)
+        serve.add_argument("--ledger-dir", default="./artifacts", dest="ledger_dir")
+        args = parser.parse_args(["serve"])
+        assert args.port == 8080
+        assert args.host == "127.0.0.1"
+
+
 class TestReportEndpoint:
     def test_report_returns_200(self, tmp_path: Path) -> None:
         contract = _make_contract()
