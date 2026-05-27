@@ -19,6 +19,14 @@ from econguard.contracts.did import DiffInDiffContract
 from econguard.contracts.guard import activate_contract, get_active_contract, requires_contract
 from econguard.contracts.iv import IVContract
 from econguard.contracts.results import ValidationResult, ValidationSuiteResult
+from econguard.estimators.base import BaseEstimator
+from econguard.estimators.did import (
+    CallawaySantAnnaEstimator,
+    ConditionalDiDEstimator,
+    TwoWayFEEstimator,
+)
+from econguard.estimators.dispatcher import dispatch_did_estimator, dispatch_iv_estimator
+from econguard.estimators.iv import GMMIVEstimator, LIMLEstimator, TwoSLSEstimator
 from econguard.estimators.results import EconGuardResults, PointEstimate
 from econguard.exceptions import ContractViolationError, IdentificationError
 from econguard.ledger.ledger import AuditLedger
@@ -57,6 +65,15 @@ __all__: list[str] = [
     "ValidationSuiteResult",
     "PointEstimate",
     "EconGuardResults",
+    "BaseEstimator",
+    "dispatch_did_estimator",
+    "dispatch_iv_estimator",
+    "TwoWayFEEstimator",
+    "ConditionalDiDEstimator",
+    "CallawaySantAnnaEstimator",
+    "TwoSLSEstimator",
+    "LIMLEstimator",
+    "GMMIVEstimator",
     "SensitivityConfig",
     "OsterConfig",
     "OsterDelta",

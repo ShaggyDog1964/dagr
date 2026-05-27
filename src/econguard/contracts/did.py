@@ -147,9 +147,7 @@ class DiffInDiffContract(IdentificationContract):
         )
 
     def build_estimator(self, data: pl.DataFrame) -> Any:
-        """Dispatch to the appropriate DiD estimator. Implemented in Phase 3."""
-        raise NotImplementedError(
-            "DiffInDiffContract.build_estimator() is implemented in Phase 3 "
-            "(estimator dispatch). Timing dispatches: SHARP → TWFE, "
-            "STAGGERED → Callaway-Sant'Anna."
-        )
+        """Dispatch to the appropriate DiD estimator and run it on *data*."""
+        from econguard.estimators.dispatcher import dispatch_did_estimator
+
+        return dispatch_did_estimator(self).fit(data)

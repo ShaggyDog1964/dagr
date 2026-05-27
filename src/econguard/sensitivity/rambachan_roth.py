@@ -45,17 +45,24 @@ class RRConfig:
     alpha: float = 0.05
     """Significance level for robust confidence intervals."""
 
+    violation_type: str = "relative_magnitudes"
+    """Violation type: 'relative_magnitudes' or 'smoothness'."""
+
 
 @dataclass(frozen=True)
 class RRBandResult:
     """Sensitivity result for a single M̄ value."""
 
     m_bar: float
-    att_lower: float
-    att_upper: float
-    ci_lower: float
-    ci_upper: float
     excludes_zero: bool
+    # Python-native computation fields (may be 0.0 for bridge-produced bands)
+    att_lower: float = 0.0
+    att_upper: float = 0.0
+    ci_lower: float = 0.0
+    ci_upper: float = 0.0
+    # Bridge-produced fields (tuple bounds from LP)
+    identified_set: tuple[float, float] = field(default_factory=lambda: (0.0, 0.0))
+    robust_ci: tuple[float, float] = field(default_factory=lambda: (0.0, 0.0))
 
 
 @dataclass(frozen=True)
@@ -68,6 +75,10 @@ class RambachanRothReport:
     alpha: float
     interpretation: str
     verdict: Verdict = field(default=Verdict.VALID)
+    # Phase 8 additions
+    att: float = 0.0
+    att_se: float = 0.0
+    method: str = "python_native"  # "python_native" or "honestdid_r_bridge"
 
 
 class RambachanRothSensitivity:
@@ -131,6 +142,11 @@ class RambachanRothSensitivity:
         results: EconGuardResults,
         *,
         pre_period_max_abs: float | None = None,
+        use_r_bridge: bool = False,
+        betahat: list[float] | None = None,
+        sigma: list[list[float]] | None = None,
+        num_pre_periods: int | None = None,
+        num_post_periods: int | None = None,
     ) -> RambachanRothReport:
         """
         Run Rambachan-Roth sensitivity analysis.
@@ -142,6 +158,17 @@ class RambachanRothSensitivity:
         pre_period_max_abs
             Maximum absolute pre-period event-study coefficient (Δ_pre).
             If None, falls back to results.raw_metadata["pre_period_max_abs"].
+        use_r_bridge
+            If True, delegate to the HonestDiD R package for LP-based bounds.
+            Requires R + rpy2 (pip install 'econguard[r-bridge]').
+        betahat
+            Event-study coefficients (required when use_r_bridge=True).
+        sigma
+            Covariance matrix of betahat (required when use_r_bridge=True).
+        num_pre_periods
+            Number of pre-treatment periods (required when use_r_bridge=True).
+        num_post_periods
+            Number of post-treatment periods (required when use_r_bridge=True).
         """
         if pre_period_max_abs is None:
             pre_period_max_abs = float(
@@ -150,9 +177,55 @@ class RambachanRothSensitivity:
 
         att = results.point_estimate.value
         std_err = results.point_estimate.std_err
+
+        # ── R bridge path (LP-based HonestDiD bounds) ────────────────────────
+        if use_r_bridge:
+            import numpy as np
+
+            from econguard.bridge.honest_did import compute_lp_bounds_relative_magnitudes
+
+            if (
+                betahat is None
+                or sigma is None
+                or num_pre_periods is None
+                or num_post_periods is None
+            ):
+                raise ValueError(
+                    "use_r_bridge=True requires betahat, sigma, "
+                    "num_pre_periods, and num_post_periods."
+                )
+
+            bands: list[RRBandResult] = compute_lp_bounds_relative_magnitudes(
+                betahat=np.array(betahat),
+                sigma=np.array(sigma),
+                num_pre_periods=num_pre_periods,
+                num_post_periods=num_post_periods,
+                m_bar_grid=list(self.config.m_bar_grid),
+                alpha=self.config.alpha,
+            )
+            breakdown = self._compute_breakdown(bands)
+            bd_str = self._breakdown_str(breakdown)
+            interpretation = (
+                f"RR sensitivity (HonestDiD R bridge): ATT={att:.4f} (SE={std_err:.4f}), "
+                f"Δ_pre={pre_period_max_abs:.4f}. "
+                f"Estimate excludes zero up to {bd_str}."
+            )
+            return RambachanRothReport(
+                bands=bands,
+                breakdown_m_bar=breakdown,
+                pre_period_max_abs=pre_period_max_abs,
+                alpha=self.config.alpha,
+                interpretation=interpretation,
+                verdict=self._breakdown_verdict(breakdown),
+                att=att,
+                att_se=std_err,
+                method="honestdid_r_bridge",
+            )
+
+        # ── Python-native path ────────────────────────────────────────────────
         z_crit = float(norm.ppf(1.0 - self.config.alpha / 2.0))
 
-        bands: list[RRBandResult] = [
+        bands = [
             self._compute_band(
                 att=att,
                 std_err=std_err,
@@ -164,25 +237,12 @@ class RambachanRothSensitivity:
         ]
 
         breakdown = self._compute_breakdown(bands)
-        if breakdown is None:
-            bd_str = "all tested M̄ values"
-        elif breakdown == 0.0:
-            bd_str = "no M̄ value (estimate not identified even at M̄=0)"
-        else:
-            bd_str = f"M̄={breakdown}"
-
+        bd_str = self._breakdown_str(breakdown)
         interpretation = (
             f"RR sensitivity: ATT={att:.4f} (SE={std_err:.4f}), "
             f"Δ_pre={pre_period_max_abs:.4f}. "
             f"Estimate excludes zero up to {bd_str}."
         )
-
-        if breakdown is None:
-            rr_verdict = Verdict.VALID
-        elif breakdown == 0.0:
-            rr_verdict = Verdict.INVALID
-        else:
-            rr_verdict = Verdict.VALID_CONDITIONAL
 
         return RambachanRothReport(
             bands=bands,
@@ -190,5 +250,24 @@ class RambachanRothSensitivity:
             pre_period_max_abs=pre_period_max_abs,
             alpha=self.config.alpha,
             interpretation=interpretation,
-            verdict=rr_verdict,
+            verdict=self._breakdown_verdict(breakdown),
+            att=att,
+            att_se=std_err,
+            method="python_native",
         )
+
+    @staticmethod
+    def _breakdown_str(breakdown: float | None) -> str:
+        if breakdown is None:
+            return "all tested M̄ values"
+        if breakdown == 0.0:
+            return "no M̄ value (estimate not identified even at M̄=0)"
+        return f"M̄={breakdown}"
+
+    @staticmethod
+    def _breakdown_verdict(breakdown: float | None) -> Verdict:
+        if breakdown is None:
+            return Verdict.VALID
+        if breakdown == 0.0:
+            return Verdict.INVALID
+        return Verdict.VALID_CONDITIONAL

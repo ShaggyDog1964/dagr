@@ -146,9 +146,7 @@ class IVContract(IdentificationContract):
         )
 
     def build_estimator(self, data: pl.DataFrame) -> Any:
-        """Dispatch to the appropriate IV estimator. Implemented in Phase 3."""
-        raise NotImplementedError(
-            "IVContract.build_estimator() is implemented in Phase 3. "
-            f"Preference: {self.estimator_preference}. "
-            f"Overidentified: {self.is_overidentified}."
-        )
+        """Dispatch to the appropriate IV estimator and run it on *data*."""
+        from econguard.estimators.dispatcher import dispatch_iv_estimator
+
+        return dispatch_iv_estimator(self).fit(data)

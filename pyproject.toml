@@ -81,6 +81,13 @@ select = ["E", "F", "I", "N", "W", "UP", "ANN", "B", "SIM"]
 # ANN401: attach_sensitivity accepts Union[RambachanRothReport, OsterReport, SpecCurveReport]
 # typed as Any to avoid a circular dependency through the report module
 "src/econguard/ledger/ledger.py" = ["ANN401"]
+# N806: X, y are conventional econometrics matrix names; ANN401: pyfixest/linearmodels return Any
+"src/econguard/estimators/did.py" = ["ANN401", "N806"]
+"src/econguard/estimators/iv.py" = ["ANN401", "N806"]
+# ANN401: bridge functions accept/return opaque rpy2 objects typed as Any
+"src/econguard/bridge/r_bridge.py" = ["ANN401"]
+# ANN401: model_validator(mode="before") signature requires Any -> Any
+"src/econguard/estimators/results.py" = ["ANN401"]
 "tests/**/*.py" = ["ANN", "S101", "B017", "ANN001", "ANN201"]
 "notebooks/**/*.py" = ["ANN", "S101", "E402", "F401", "T201"]
 
@@ -88,6 +95,9 @@ select = ["E", "F", "I", "N", "W", "UP", "ANN", "B", "SIM"]
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
+# ignore_missing_imports suppresses import errors, making type: ignore[import-untyped]
+# comments on optional third-party packages (rpy2, pyfixest, linearmodels) appear unused.
+warn_unused_ignores = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

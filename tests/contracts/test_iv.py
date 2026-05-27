@@ -137,8 +137,10 @@ class TestIVStubs:
         result = c.validate(iv_panel_strong_first_stage, verbose=False)
         assert isinstance(result, ValidationSuiteResult)
 
-    def test_build_estimator_raises_not_implemented(self) -> None:
-        import polars as pl
+    def test_build_estimator_dispatches(self) -> None:
+        """build_estimator() now dispatches — verify the dispatcher returns an estimator."""
+        from econguard.estimators.base import BaseEstimator
+        from econguard.estimators.dispatcher import dispatch_iv_estimator
         c = IVContract(**BASE_IV_KWARGS)
-        with pytest.raises(NotImplementedError):
-            c.build_estimator(pl.DataFrame())
+        est = dispatch_iv_estimator(c)
+        assert isinstance(est, BaseEstimator)

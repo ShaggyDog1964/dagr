@@ -47,6 +47,30 @@ def _get_stack() -> list[Any]:
     return cast(list[Any], _local.__dict__["contract_stack"])
 
 
+def _set_active_contract(contract: IdentificationContract | None) -> None:
+    """
+    Push or pop the active contract for the current thread.
+
+    Called by AuditLedger to integrate the guard with the ledger context manager.
+
+    Parameters
+    ----------
+    contract
+        Pass an IdentificationContract to push it onto the stack (activate).
+        Pass None to pop the innermost contract (deactivate).
+    """
+    stack = _get_stack()
+    if contract is not None:
+        stack.append(contract)
+    elif stack:
+        stack.pop()
+
+
+def _get_active_contract() -> IdentificationContract | None:
+    """Private alias for get_active_contract() (used by AuditLedger)."""
+    return get_active_contract()
+
+
 def get_active_contract() -> IdentificationContract | None:
     """
     Return the innermost active contract for the current thread, or None.

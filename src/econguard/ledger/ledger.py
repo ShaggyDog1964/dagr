@@ -83,7 +83,10 @@ class AuditLedger:
     # ── Context-manager protocol ───────────────────────────────────────────────
 
     def __enter__(self) -> AuditLedger:
+        from econguard.contracts.guard import _set_active_contract
+
         self.started_at = datetime.now(tz=UTC)
+        _set_active_contract(self._contract)
         return self
 
     def __exit__(
@@ -92,6 +95,9 @@ class AuditLedger:
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> Literal[False]:
+        from econguard.contracts.guard import _set_active_contract
+
+        _set_active_contract(None)  # deactivate BEFORE writing ledger
         self.completed_at = datetime.now(tz=UTC)
         self._write_ledger()
         return False  # never suppress exceptions

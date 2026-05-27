@@ -233,8 +233,10 @@ class TestStubs:
         result = c.validate(did_clean_panel, verbose=False)
         assert isinstance(result, ValidationSuiteResult)
 
-    def test_build_estimator_raises_not_implemented(self) -> None:
-        import polars as pl
+    def test_build_estimator_dispatches(self) -> None:
+        """build_estimator() now dispatches — calling it returns EconGuardResults."""
+        from econguard.estimators.base import BaseEstimator
+        from econguard.estimators.dispatcher import dispatch_did_estimator
         c = DiffInDiffContract(**BASE_KWARGS)
-        with pytest.raises(NotImplementedError):
-            c.build_estimator(pl.DataFrame())
+        est = dispatch_did_estimator(c)
+        assert isinstance(est, BaseEstimator)
