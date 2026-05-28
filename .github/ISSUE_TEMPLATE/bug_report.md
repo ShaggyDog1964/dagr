@@ -6,6 +6,9 @@ labels: ["bug"]
 assignees: []
 ---
 
+> Before opening: check [existing issues](https://github.com/your-org/dagr/issues)
+> and the [DAGger documentation](https://github.com/your-org/dagr#readme).
+
 ## Summary
 <!-- One-sentence description of the bug -->
 
@@ -22,7 +25,7 @@ import econguard as eg
 <!-- What actually happens — include the full error traceback -->
 
 ## Environment
-- EconGuard version: <!-- `python -c "import econguard; print(econguard.__version__)"` -->
+- DAGger version: <!-- `python -c "import dagr; print(dagr.__version__)"` -->
 - Python version: <!-- `python --version` -->
 - OS: <!-- macOS / Linux / Windows -->
 - Install method: <!-- pip / uv / conda -->

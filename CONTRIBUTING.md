@@ -1,80 +1,100 @@
-# Contributing to EconGuard
+# Contributing to DAGger
 
-Thank you for your interest in contributing to EconGuard.
+Thank you for helping make causal inference more rigorous.
+
+DAGger is the identification contract engine for the LLM era — a production-grade
+library that enforces causal validity before estimation runs. Every contribution
+matters, from fixing typos to adding new validators backed by published theory.
+
+---
 
 ## Development Setup
 
-Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
-
 ```bash
-git clone https://github.com/your-org/econguard.git
-cd econguard
-uv sync --extra dev
-pre-commit install
+git clone https://github.com/your-org/dagr
+cd dagr
+uv sync --extra dev --extra estimators
+uv run pre-commit install
 ```
 
-## Running Tests
-
+Verify your environment:
 ```bash
-uv run pytest
+dagr version                              # DAGger X.Y.Z  (package: dagr)
+uv run pytest tests/ -q                  # all tests pass
+uv run mypy src/econguard/ src/dagr/     # zero errors
+uv run ruff check src/ tests/            # zero violations
 ```
 
-With verbose output and coverage report:
+---
 
-```bash
-uv run pytest -v --cov=econguard --cov-report=html
-```
+## The One Critical Rule
 
-## Running Linters
+> **Any modification to a statistical validator must cite the source paper
+> and include an analytic test case with a known expected value.**
 
-```bash
-uv run ruff check src/ && uv run mypy src/
-```
+Statistical correctness is non-negotiable. DAGger's value proposition depends
+entirely on producing the RIGHT answer, not just an answer. If you are not
+certain a statistical implementation is correct, open a discussion issue first.
 
-Auto-fix ruff violations:
+Examples of what this looks like:
+- `OsterDelta._compute_delta` is tested against `delta = 0.09375` (known analytic case)
+- `RambachanRothSensitivity` breakdown M* = 1.0 is verified algebraically
+- `FirstStageValidator` uses Olea-Pflueger (2013) HC1-robust Wald F, not naive Staiger-Stock
 
-```bash
-uv run ruff check --fix src/
-uv run ruff format src/
-```
+---
 
-## CRITICAL WARNING
+## PR Checklist
 
-> **The validator battery (`src/econguard/validators/`) contains published
-> econometric theory. Do not modify statistical implementations without citing
-> the source paper and adding an analytic test case.**
->
-> Every statistical test in this module must be traceable to a peer-reviewed
-> reference. Untested or uncited modifications will be rejected without review.
-
-## Pull Request Checklist
-
-Before opening a PR, confirm every item:
+Before submitting any PR, confirm every item:
 
 - [ ] Tests added for all new behaviour
-- [ ] `uv run mypy src/` passes with zero errors
-- [ ] `uv run ruff check src/` passes with zero violations
-- [ ] `CHANGELOG.md` entry added under `[Unreleased]`
-- [ ] Statistical implementations cite their source paper in a docstring
-- [ ] New assumptions or validators include an analytic test case
+- [ ] For statistical implementations: analytic test case with known expected value
+- [ ] Source paper cited in module-level docstring
+- [ ] `uv run mypy src/econguard/ src/dagr/` passes with zero errors
+- [ ] `uv run ruff check src/ tests/` passes with zero violations
+- [ ] `uv run pytest tests/` passes, coverage >= 80%
+- [ ] CHANGELOG.md entry added under `[Unreleased]`
+- [ ] Docstrings on all new public classes and functions
 
-## Code Style
+---
 
-- Formatter and linter: [ruff](https://docs.astral.sh/ruff/) (enforced in CI)
-- Line length: 100 characters
-- Target Python version: 3.12+
-- All public functions and classes must have type annotations
-- mypy strict mode must pass with zero errors
+## What to Contribute
+
+**Highest impact:**
+
+1. **New validators** — `RDDContract` validators (McCrary density, covariate balance at cutoff, placebo cutoffs). See the good-first-issue label.
+2. **Full Callaway-Sant'Anna DR** — doubly-robust IPW-OR with cross-fitting (currently simplified)
+3. **HonestDiD LP bounds** — if you have R + HonestDiD, test the bridge and report results
+4. **New contract types** — `RDDContract`, `SyntheticControlContract`, `MatchingContract`
+
+**Good first issues:**
+- Plot method for `ValidationSuiteResult` (event-study chart via matplotlib)
+- `RDDContract` schema following the pattern in `DiffInDiffContract`
+- Spanish translations of interpretation strings
+
+---
 
 ## Commit Message Format
 
 Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-feat: add McCrary density test to RD validator
-fix: handle empty pre_periods in DiD contract validation
-test: add analytic test for Oster delta bound
-docs: document IVContract exclusion restriction field
+feat(validators): add McCrary density test for RDD continuity
+fix(sensitivity): correct Oster delta formula for negative beta_long
+test(did): add analytic test for ParallelTrendsValidator
+docs(readme): update feature matrix with RDD validators
 ```
 
-Valid types: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `ci`, `perf`
+---
+
+## Code Style
+
+- **Python 3.12+** with `from __future__ import annotations` in every module
+- **Pydantic v2** with `frozen=True` on all result models
+- **mypy --strict** with zero errors (pre-approved `# type: ignore[misc]` for computed_field)
+- **ruff** with line-length=100
+- **Polars** for data I/O; convert to pandas/numpy for statsmodels calls
+
+---
+
+*DAGger is the mypy of causal inference. Help us make it indispensable.*

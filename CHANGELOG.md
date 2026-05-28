@@ -1,6 +1,6 @@
-# Changelog
+# DAGger — Changelog
 
-All notable changes to EconGuard are documented in this file.
+All notable changes to DAGger are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -8,10 +8,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] — 2026-05-21
 
-Initial release of EconGuard — causal identification contracts for production
-econometrics and AI-native research pipelines.
+Initial release of DAGger — the identification contract engine for the LLM era.
 
 ### Added
+
+#### Package
+- Rebranded from EconGuard to **DAGger** (`pip install dagr`)
+- `dagr` namespace package re-exports the full `econguard` API
+- `dagr` CLI command (alongside `econguard` for backward compatibility)
+- `import dagr as dg` works as the primary user import surface
 
 **Phase 1 — Contract Schemas**
 - `DiffInDiffContract`: Pydantic v2 identification contract for DiD designs.
@@ -94,4 +99,5 @@ econometrics and AI-native research pipelines.
 
 ---
 
-[0.1.0]: https://github.com/your-org/econguard/releases/tag/v0.1.0
+[Unreleased]: https://github.com/your-org/dagr/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/your-org/dagr/releases/tag/v0.1.0

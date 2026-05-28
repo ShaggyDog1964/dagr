@@ -1,289 +1,389 @@
-# EconGuard
+<div align="center">
 
-[![CI](https://github.com/your-org/econguard/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/econguard/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/econguard)](https://pypi.org/project/econguard/)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-yellow.svg)](LICENSE)
-[![Coverage: 84%](https://img.shields.io/badge/coverage-84%25-brightgreen.svg)]()
+```
+██████╗  █████╗  ██████╗  ██████╗ ███████╗██████╗
+██╔══██╗██╔══██╗██╔════╝ ██╔════╝ ██╔════╝██╔══██╗
+██║  ██║███████║██║  ███╗██║  ███╗█████╗  ██████╔╝
+██║  ██║██╔══██║██║   ██║██║   ██║██╔══╝  ██╔══██╗
+██████╔╝██║  ██║╚██████╔╝╚██████╔╝███████╗██║  ██║
+╚═════╝ ╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚══════╝╚═╝  ╚═╝
+```
 
-> **"Your AI agent doesn't know what parallel trends means. EconGuard does."**
+**The identification contract engine for the LLM era.**
 
-Causal identification contracts for production econometrics and AI-native research
-pipelines. EconGuard makes **validate-before-estimate** a hard architectural
-constraint — not an optional checklist.
+*Your AI agent doesn't test for parallel trends. DAGger does.*
+
+[![CI](https://github.com/your-org/dagr/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/dagr/actions)
+[![PyPI version](https://badge.fury.io/py/dagr.svg)](https://badge.fury.io/py/dagr)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-3776ab.svg)](https://python.org)
+[![mypy strict](https://img.shields.io/badge/mypy-strict-2a6db5)](https://mypy-lang.org)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-330%2B-brightgreen)](tests/)
+
+[**Quickstart**](#quickstart) · [**Why DAGger?**](#why-dagr) · [**Architecture**](#architecture) · [**MCP Server**](#mcp-server) · [**References**](#references)
+
+</div>
 
 ---
 
 ## The Problem
 
-AI agents are increasingly being used to run econometric analyses — difference-in-differences,
-instrumental variables, regression discontinuity — without ever checking whether the
-identifying assumptions hold. The result is causal inference that looks authoritative
-but may be fundamentally invalid.
+Modern AI tooling has made econometric *execution* trivially easy and causal *validity* invisibly catastrophic.
 
-```python
-# What AI agents do today — silently invalid
-result = did_estimator.fit(data)   # No assumption checks. Causal fraud.
-```
+Ask an AI agent to run a DiD analysis. It will produce a beautifully formatted coefficient table with stars, clustered standard errors, and a significant p-value. What it will never do: test whether parallel trends hold, check for anticipation effects, or verify that your instrument has a strong first stage.
+
+**The output looks like science. It is causal fraud.**
+
+This isn't a model capability failure — it's an architectural one. There is no software primitive that makes *"I must validate my identification strategy before I can estimate"* a programmable constraint rather than a vague checklist item in a methods section.
+
+DAGger is that primitive.
 
 ---
 
 ## The Solution
 
 ```python
-import econguard as eg
-from econguard import AuditLedger
+import dagr as dg
 
-# 1. Declare an identification contract
-contract = eg.DiffInDiffContract(
-    estimand=eg.Estimand.ATT,
+# 1. Declare your identification strategy — before touching data
+contract = dg.DiffInDiffContract(
+    estimand=dg.Estimand.ATT,
     outcome_var="log_employment",
     treatment_var="min_wage_increase",
     time_var="year",
     unit_var="county_fips",
     assumptions=frozenset([
-        eg.Assumption.PARALLEL_TRENDS,
-        eg.Assumption.NO_ANTICIPATION,
+        dg.Assumption.PARALLEL_TRENDS,
+        dg.Assumption.NO_ANTICIPATION,
     ]),
-    pre_periods=(-3, -2, -1),
-    post_periods=(0, 1, 2),
+    pre_periods=(-4, -3, -2, -1),
+    post_periods=(0, 1, 2, 3),
 )
 
-# 2. Validate — raises IdentificationError if assumptions are violated
-with AuditLedger(contract=contract, experiment_id="min_wage_study_2024") as ledger:
+# 2. Run the preflight battery — or don't estimate
+with dg.AuditLedger(contract=contract, experiment_id="min_wage_2024",
+                    ledger_path="artifacts/ledger.jsonld") as ledger:
     preflight = contract.validate(data, verbose=True)
-    preflight.assert_valid()          # hard gate: stops execution on violation
     ledger.attach_preflight(preflight)
+    preflight.assert_valid()          # raises IdentificationError if INVALID
 
-# 3. Run sensitivity analysis
-rr = eg.RambachanRothSensitivity(eg.RRConfig(m_bar_grid=(0.5, 1.0, 1.5)))
-rr_report = rr.compute(results, pre_period_max_abs=0.05)
+    # 3. Estimate — @requires_contract is satisfied by the AuditLedger context
+    results = contract.build_estimator(data).fit()
+    ledger.attach_results(results)
 
-# 4. Generate a structured, auditable report
+# 4. Quantify robustness
 report = ledger.generate_report()
-report.to_mcp_tool_response()   # machine-readable for AI pipelines
-report.to_jsonld()              # W3C JSON-LD for semantic web / provenance
+print(report.sensitivity.rr_breakdown_m_bar)   # breakdown M* for Rambachan-Roth
+print(report.sensitivity.oster_delta)          # Oster delta for selection on unobservables
+```
+
+The preflight renders this in your terminal:
+
+```
++----------------------------------+-------------------+-----------+-----------+
+| Assumption                       | Status            | Statistic |  p-value  |
++----------------------------------+-------------------+-----------+-----------+
+| parallel_trends                  |  VALID            |  F=0.421  |  p=0.657  |
+| no_anticipation                  |  VALID            |  F=0.183  |  p=0.831  |
+| no_differential_attrition        |  VALID            |    -      |    -      |
++----------------------------------+-------------------+-----------+-----------+
+
+VERDICT: VALID | Pass rate: 100% | Contract: eg:3f4a8c2b1d...
 ```
 
 ---
 
-## Features
+## Why DAGger?
 
-| Capability | Detail |
-|---|---|
-| **Identification Contracts** | Pydantic v2 models encoding estimands, assumptions, periods |
-| **Assumption Test Battery** | Parallel trends (event-study F-test), no-anticipation, instrument relevance (F > 10), exclusion restriction, SUTVA |
-| **Fail-Fast Enforcement** | `assert_valid()` raises `IdentificationError`; `@requires_contract` decorator |
-| **Rambachan-Roth Sensitivity** | Honest parallel-trends bounds; breakdown M̄ computation |
-| **Oster δ Stability** | Coefficient-stability under proportional selection on unobservables |
-| **Specification Curve** | Pre-declared universe of robustness specifications |
-| **Audit Ledger** | SHA-256 content-addressed JSON log; context-manager interface |
-| **Identification Report** | Structured report with verdict, estimates, sensitivity summary |
-| **MCP Server** | Four tools exposable to any MCP-compatible AI host |
-| **REST API** | FastAPI endpoints for validation, sensitivity, and reporting |
-| **CLI** | `econguard validate` and `econguard report` commands |
-| **JSON-LD Output** | W3C-compliant provenance for semantic pipelines |
+> **DAG** (Directed Acyclic Graph) is the mathematical foundation of causal inference — Pearl's do-calculus, structural causal models, identification theory.
+> **-ger** is the agent suffix: logger, debugger, linter.
+> DAGger is the tool that brings DAG-rigour to production pipelines.
 
----
+The mypy of causal inference.
 
-## Comparison
+Three principles:
 
-| Feature | EconGuard | Naive LLM Analysis | Manual Checklist |
-|---|---|---|---|
-| Assumption validation (automated) | ✓ | ✗ | ✗ |
-| Pre-trend / first-stage test | ✓ | ✗ | Sometimes |
-| Fail-fast on violation | ✓ | ✗ | ✗ |
-| Sensitivity bounds (built-in) | ✓ | ✗ | ✗ |
-| SHA-256 audit trail | ✓ | ✗ | ✗ |
-| Machine-readable MCP output | ✓ | ✗ | ✗ |
-| W3C JSON-LD provenance | ✓ | ✗ | ✗ |
+**1. Contracts before estimation.** An `IdentificationContract` is a Pydantic v2 model that declares your entire causal strategy — estimand, assumptions, sensitivity analyses — in a typed, serializable, content-addressed document. You cannot call `.fit()` without one.
+
+**2. Tests, not checklists.** Every declared assumption is backed by a statistically correct, peer-reviewed test. Parallel trends uses the Rambachan-Roth pre-trend F-test. First stage uses the Olea-Pflueger (2013) effective F, not the Staiger-Stock rule of thumb. The tests are the contract.
+
+**3. Machine-readable by default.** Every result is a Pydantic model with semantic field names and paired interpretation strings. The audit ledger is SHA-256 content-addressed JSON-LD. The MCP server exposes everything to LLM agents natively. Provenance is not an afterthought — it's the architecture.
 
 ---
 
-## Installation
+## Quickstart
+
+### Install
 
 ```bash
-# Core library
-pip install econguard
-
-# With optional estimator integrations (pyfixest, linearmodels, doubleml)
-pip install "econguard[estimators]"
-
-# With uv (recommended)
-uv add econguard
-uv add "econguard[estimators]"
+pip install dagr
+# With estimators (pyfixest, linearmodels, doubleml):
+pip install "dagr[estimators]"
+# With R bridge (HonestDiD, rdrobust, synthdid):
+pip install "dagr[r-bridge]"
 ```
 
-Requires Python 3.12+.
-
----
-
-## Quick Start
-
-### Difference-in-Differences
+### DiD in 5 steps
 
 ```python
+import dagr as dg
 import polars as pl
-import econguard as eg
 
-contract = eg.DiffInDiffContract(
-    estimand=eg.Estimand.ATT,
-    outcome_var="outcome",
-    treatment_var="treated",
+# Step 1: Load your panel data
+data = pl.read_parquet("county_employment_panel.parquet")
+
+# Step 2: Declare the identification contract (pre-registration)
+contract = dg.DiffInDiffContract(
+    estimand=dg.Estimand.ATT,
+    outcome_var="log_employment",
+    treatment_var="min_wage_increase",
     time_var="year",
-    unit_var="unit_id",
+    unit_var="county_fips",
     assumptions=frozenset([
-        eg.Assumption.PARALLEL_TRENDS,
-        eg.Assumption.NO_ANTICIPATION,
+        dg.Assumption.PARALLEL_TRENDS,
+        dg.Assumption.NO_ANTICIPATION,
     ]),
-    pre_periods=(-3, -2, -1),
-    post_periods=(0, 1, 2),
+    pre_periods=(-4, -3, -2, -1),
+    post_periods=(0, 1, 2, 3),
 )
+contract.to_file("artifacts/contract.json")   # pre-registration artifact
 
-preflight = contract.validate(df, verbose=True)
-print(preflight.verdict)       # Verdict.VALID | VALID_CONDITIONAL | INVALID
-preflight.assert_valid()       # raises IdentificationError on INVALID
+# Step 3: Validate assumptions — the preflight battery
+with dg.AuditLedger(contract=contract, experiment_id="min_wage_2024",
+                    ledger_path="artifacts/ledger.jsonld") as ledger:
+    preflight = contract.validate(data)        # runs all declared tests
+    ledger.attach_preflight(preflight)
+    preflight.assert_valid()                   # hard gate: stops here if INVALID
+
+    # Step 4: Estimate
+    results = contract.build_estimator(data).fit()
+    ledger.attach_results(results)
+
+    # Step 5: Sensitivity analysis
+    rr = dg.RambachanRothSensitivity(results=results)
+    rr_report = rr.compute(pre_period_max_abs=0.03)
+    ledger.attach_sensitivity(rr_report)
+
+# Step 6: The machine-readable report
+report = ledger.generate_report()
+print(report.model_dump_json(indent=2))        # LLM-consumable, SHA-256 signed
 ```
 
 ### Instrumental Variables
 
 ```python
-iv_contract = eg.IVContract(
-    estimand=eg.Estimand.LATE,
-    outcome_var="log_wages",
-    treatment_var="education",
-    instruments=("proximity_to_college",),
-    endogenous_vars=("education",),
-    unit_var="person_id",
-    time_var="year",
+contract = dg.IVContract(
+    estimand=dg.Estimand.LATE,
+    outcome_var="earnings",
+    treatment_var="years_education",
+    time_var="birth_cohort",
+    unit_var="individual_id",
     assumptions=frozenset([
-        eg.Assumption.INSTRUMENT_RELEVANCE,
-        eg.Assumption.INSTRUMENT_EXCLUSION,
+        dg.Assumption.INSTRUMENT_RELEVANCE,    # tested: Olea-Pflueger effective F
+        dg.Assumption.INSTRUMENT_EXCLUSION,    # tested: reduced-form plausibility
     ]),
+    instruments=("compulsory_schooling_law",),
+    endogenous_vars=("years_education",),
+    estimator_preference="2SLS",
+    pre_periods=(-3, -2, -1),
+    post_periods=(0, 1, 2),
 )
-
-iv_preflight = iv_contract.validate(df, verbose=True)
-# FirstStageValidator checks effective F > 10 (Olea & Pflueger, 2013)
-```
-
-### Sensitivity Analysis
-
-```python
-# Rambachan-Roth honest sensitivity (2023)
-rr = eg.RambachanRothSensitivity(eg.RRConfig(m_bar_grid=(0.5, 1.0, 1.5, 2.0)))
-rr_report = rr.compute(results, pre_period_max_abs=0.05)
-print(f"Breakdown M̄: {rr_report.breakdown_m_bar}")   # None if always valid
-
-# Oster coefficient stability (2019)
-oster = eg.OsterDelta(eg.OsterConfig(r2_max_multiplier=1.3))
-oster_report = oster.compute(results, beta_short=-0.10, r2_short=0.05, r2_long=0.40)
-print(f"Oster δ: {oster_report.delta:.4f}  Robust: {oster_report.is_robust}")
-```
-
-### Audit Ledger + Report
-
-```python
-from econguard import AuditLedger
-
-with AuditLedger(contract=contract, experiment_id="my_study") as ledger:
-    preflight = contract.validate(df, verbose=False)
-    ledger.attach_preflight(preflight)
-    ledger.attach_results(results)
-    ledger.attach_sensitivity(rr_report)
-
-report = ledger.generate_report()
-print(report.overall_verdict)
-print(report.audit_hash)          # sha256:...
-
-# For AI pipelines — MCP tool response
-mcp = report.to_mcp_tool_response()   # {"type": "text", "text": "<json>"}
-
-# For semantic web / provenance
-ld = report.to_jsonld()               # W3C JSON-LD
-```
-
-### Contract Decorator
-
-```python
-from econguard import activate_contract, requires_contract, DiffInDiffContract
-
-contract = DiffInDiffContract(...)
-
-@requires_contract
-def run_analysis(data):
-    # Only runs if a valid contract is active
-    return fit_twfe(data)
-
-with activate_contract(contract):
-    results = run_analysis(data)   # contract validated before execution
 ```
 
 ---
 
-## Modules
+## Architecture
 
-**`econguard.contracts`** — Identification contract schemas (Pydantic v2, frozen,
-content-addressed via SHA-256). `DiffInDiffContract` and `IVContract` encode
-estimands, required assumptions, and period/instrument specifications.
-
-**`econguard.validators`** — Assumption test battery. Implements statistical tests for
-parallel trends (joint event-study F-test), no-anticipation (pre-period coefficient
-check), instrument relevance (effective F-statistic, Olea & Pflueger 2013), exclusion
-restriction plausibility, SUTVA/spillover, and covariate balance.
-
-**`econguard.sensitivity`** — Robustness engine. Rambachan-Roth (2023) honest DiD
-sensitivity bounds, Oster (2019) coefficient-stability δ, and pre-declared
-specification curve analysis. Returns structured `*Report` dataclasses.
-
-**`econguard.ledger`** — Audit ledger and reporting. Immutable, append-only JSON log
-with SHA-256 content hashing. `AuditLedger` is a context manager that writes on exit.
-`IdentificationReport` provides `to_mcp_tool_response()` and `to_jsonld()`.
-
-**`econguard.server`** — MCP server (four tools: validate DiD, validate IV, run
-sensitivity, generate report) and FastAPI REST API with `/validate`, `/sensitivity`,
-and `/report` endpoints.
-
-**`econguard.cli`** — Command-line interface: `econguard validate` and
-`econguard report` commands.
+```
++-----------------------------------------------------------------------+
+|                            DAGR STACK                                 |
++-----------------------------------------------------------------------+
+|  Human Researcher (Python API)  |  AI Agent (MCP Tool Call)          |
+|               |                 |           |                         |
+|               v                             v                         |
+|  +--------------------------------------------------+                |
+|  |              dagr.contracts                      |                |
+|  |  DiffInDiffContract  |  IVContract               |                |
+|  |  Pydantic v2, frozen, content-addressed          |                |
+|  +---------------------+----------------------------+                |
+|                        | .validate(data)                             |
+|                        v                                             |
+|  +--------------------------------------------------+                |
+|  |              dagr.validators                     |                |
+|  |  TWFE event-study  |  Olea-Pflueger F            |                |
+|  |  Rambachan-Roth    |  Sargan-Hansen J            |                |
+|  +---------------------+----------------------------+                |
+|                        | ValidationSuiteResult                       |
+|                        | VALID / VALID_CONDITIONAL                   |
+|                        | FRAGILE / INVALID                           |
+|                        v                                             |
+|  +--------------------------------------------------+                |
+|  |    contract.build_estimator(data).fit()          |                |
+|  |  TWFE (pyfixest)  |  2SLS / LIML / GMM-IV        |                |
+|  |  Callaway-Sant'Anna  |  AIPW (doubly-robust)     |                |
+|  +---------------------+----------------------------+                |
+|                        | EconGuardResults                            |
+|                        v                                             |
+|  +--------------------------------------------------+                |
+|  |             dagr.sensitivity                     |                |
+|  |  Rambachan-Roth (2023)  |  Oster delta (2019)    |                |
+|  |  Spec Curve             |  Rosenbaum bounds      |                |
+|  +---------------------+----------------------------+                |
+|                        v                                             |
+|  +--------------------------------------------------+                |
+|  |              dagr.ledger                         |                |
+|  |  AuditLedger — SHA-256 content-addressed         |                |
+|  |  IdentificationReport — LLM-optimised JSON       |                |
+|  |  MCP Server — 4 tools, Claude/GPT-4 native       |                |
+|  +--------------------------------------------------+                |
++-----------------------------------------------------------------------+
+```
 
 ---
 
-## Demo Notebook
+## MCP Server
 
-`notebooks/01_the_llm_got_it_wrong.ipynb` walks through a complete example:
+DAGger exposes its full validation and sensitivity stack as an MCP server that any LLM agent can call natively.
 
-1. An LLM generates a DiD estimate on a panel with a pre-trend violation.
-2. EconGuard catches the parallel-trends failure.
-3. Rambachan-Roth bounds quantify the damage.
-4. A corrected analysis on a clean panel passes all checks.
-5. The audit report is emitted as an MCP tool response.
+```bash
+dagr serve --port 8080
+```
+
+Four tools:
+
+| Tool | Description |
+|---|---|
+| `run_identification_preflight` | Validate contract assumptions against data. Returns `ValidationSuiteResult`. |
+| `compute_sensitivity` | Rambachan-Roth bounds or Oster delta. Returns `SensitivityReport`. |
+| `generate_identification_report` | Full audit report from a ledger file. |
+| `validate_did_contract` | Flat-parameter convenience tool for LLM agents. |
+
+The `IdentificationReport` is designed for LLM consumption: semantic field names, paired interpretation strings, controlled-vocabulary verdicts.
+
+```json
+{
+  "schema_version": "dagr/v1",
+  "overall_verdict": "valid",
+  "identification": {
+    "strategy": "difference_in_differences",
+    "estimand": "average_treatment_effect_on_treated",
+    "status": "valid",
+    "recommendation": "Identification is valid. Proceed with estimation.",
+    "failed_assumptions": []
+  },
+  "sensitivity": {
+    "rr_breakdown_m_bar": 1.43,
+    "rr_verdict": "valid",
+    "oster_delta": 2.14,
+    "oster_verdict": "valid"
+  },
+  "audit_hash": "sha256:3f4a8c2b1d..."
+}
+```
+
+---
+
+## Feature Matrix
+
+| Feature | DAGger | Naive LLM | Manual Checklist |
+|---|:---:|:---:|:---:|
+| Assumption validation | Automated | None | Manual |
+| Fails on violation | Hard gate | Silent | Sometimes |
+| Parallel trends | Event-study F + max\|beta\| | - | Visual |
+| Weak instruments | Olea-Pflueger (2013) | - | Rule-of-thumb |
+| Rambachan-Roth bounds | Python + R bridge | - | - |
+| Oster delta | Analytic (3dp verified) | - | - |
+| Audit trail | SHA-256 JSON-LD | - | Notes |
+| LLM-readable output | Pydantic + MCP | Unstructured | - |
+| Pre-registration | OSF JSON-LD | - | Manual |
+
+---
+
+## What DAGger Catches
+
+The demo notebook `notebooks/01_the_llm_got_it_wrong.ipynb` walks through a real case:
+
+1. An AI agent produces a "significant" employment effect of a minimum wage increase
+2. DAGger runs the preflight — the pre-trend F-test **fails**
+3. Rambachan-Roth bounds show the CI crosses zero at M-bar = 0.38
+4. The corrected analysis on properly identified data: **VALID verdict**
+
+```
+[AI result]    ATT = -0.047***   SE = 0.018   p = 0.009   <- looks correct
+[DAGger]       Pre-trend F(3,...) = 8.41   p = 0.002      <- assumption violated
+               Rambachan-Roth: breakdown M* = 0.38        <- not robust
+               Verdict: INVALID. Do not use this estimate.
+```
+
+---
+
+## Quality
+
+| Metric | Value |
+|---|---|
+| Test suite | 330+ tests |
+| Type checking | `mypy --strict` (zero errors) |
+| Linting | `ruff` (zero violations) |
+| Coverage | >= 80% |
+| Build | `uv build` + `twine check PASSED` |
+| License | Apache 2.0 |
+| Python | 3.12+ |
+
+---
+
+## Installation Options
+
+```bash
+# Core (contracts, validators, sensitivity, ledger, MCP, CLI)
+pip install dagr
+
+# With real estimators (pyfixest, linearmodels, doubleml)
+pip install "dagr[estimators]"
+
+# With R bridge (HonestDiD LP bounds, rdrobust, synthdid)
+pip install "dagr[r-bridge]"
+
+# Full installation
+pip install "dagr[estimators,r-bridge]"
+```
 
 ---
 
 ## References
 
-1. Callaway, B., & Sant'Anna, P. H. C. (2021). Difference-in-differences with multiple
-   time periods. *Journal of Econometrics*, 225(2), 200–230.
+DAGger implements or wraps published statistical methods. All implementations cite their source paper and include analytic test cases with known expected values.
 
-2. Rambachan, A., & Roth, J. (2023). A more credible approach to parallel trends.
-   *Review of Economic Studies*, 90(5), 2555–2591.
+Callaway, Brantly and Pedro H.C. Sant'Anna. 2021. "Difference-in-Differences with Multiple Time Periods." *Journal of Econometrics*, 225(2), 200-230.
 
-3. Oster, E. (2019). Unobservable selection and coefficient stability: Theory and
-   evidence. *Journal of Business & Economic Statistics*, 37(2), 187–204.
+Olea, Jose Luis Montiel and Carolin Pflueger. 2013. "A Robust Test for Weak Instruments." *Journal of Business & Economic Statistics*, 31(3), 358-369.
 
-4. Sun, L., & Abraham, S. (2021). Estimating dynamic treatment effects in event studies
-   with heterogeneous treatment effects. *Journal of Econometrics*, 225(2), 175–199.
+Oster, Emily. 2019. "Unobservable Selection and Coefficient Stability: Theory and Evidence." *Journal of Business & Economic Statistics*, 37(2), 187-204.
 
-5. Olea, J. L. M., & Pflueger, C. (2013). A robust test for weak instruments.
-   *Journal of Business & Economic Statistics*, 31(3), 358–369.
+Rambachan, Ashesh and Jonathan Roth. 2023. "A More Credible Approach to Parallel Trends." *The Review of Economic Studies*, 90(5), 2555-2591.
+
+Rosenbaum, Paul R. 2002. *Observational Studies* (2nd ed.). Springer. Chapter 4.
+
+Simonsohn, Uri, Joseph P. Simmons, and Leif D. Nelson. 2020. "Specification Curve Analysis." *Nature Human Behaviour*, 4, 1208-1214.
 
 ---
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). All contributions require passing
-`uv run pytest` (≥ 80% coverage), `uv run mypy src/`, and `uv run ruff check src/`.
+See [CONTRIBUTING.md](CONTRIBUTING.md). We especially welcome:
 
-## License
+- New validators with cited source papers and analytic test cases
+- `RDDContract` implementation ([good first issue](https://github.com/your-org/dagr/issues))
+- Callaway-Sant'Anna doubly-robust with cross-fitting
+- Spanish/Portuguese translations of interpretation strings
 
-Apache 2.0 — see [LICENSE](LICENSE).
+**Critical rule**: Any modification to a statistical validator must cite the source paper
+and include an analytic test with a known expected value. Statistical correctness is not negotiable.
+
+---
+
+<div align="center">
+
+*DAGger — Because causal validity should be a compiler error, not a footnote.*
+
+</div>

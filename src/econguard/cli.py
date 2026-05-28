@@ -12,7 +12,7 @@ def _cmd_version(args: argparse.Namespace) -> int:  # noqa: ANN001
     """Print the EconGuard version."""
     from econguard import __version__
 
-    print(f"EconGuard {__version__}")
+    print(f"DAGger {__version__}  (package: dagr)")
     return 0
 
 
@@ -141,7 +141,7 @@ def _cmd_serve(args: argparse.Namespace) -> None:
     ledger_dir: str = args.ledger_dir
     reload: bool = getattr(args, "reload", False)
 
-    print(f"EconGuard API starting on http://{host}:{port}")
+    print(f"DAGger API starting on http://{host}:{port}")
     print(f"  Ledger directory: {ledger_dir}")
     print(f"  OpenAPI docs:     http://{host}:{port}/docs")
     print(f"  Health check:     http://{host}:{port}/health")
@@ -161,8 +161,11 @@ def _cmd_serve(args: argparse.Namespace) -> None:
 def _build_parser() -> argparse.ArgumentParser:
     """Build the top-level argument parser."""
     parser = argparse.ArgumentParser(
-        prog="econguard",
-        description="EconGuard: causal identification contracts for production econometrics.",
+        prog="dagr",
+        description=(
+            "DAGger — The identification contract engine for the LLM era.\n"
+            "Causal validity: enforced before estimation, not assumed after."
+        ),
     )
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
 

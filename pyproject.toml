@@ -1,14 +1,14 @@
 [project]
-name = "econguard"
+name = "dagr"
 version = "0.1.0"
-description = "Causal identification contracts for production econometrics and AI-native research pipelines"
+description = "The identification contract engine for the LLM era."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
 authors = [
-    { name = "EconGuard Contributors", email = "econguard@example.com" },
+    { name = "DAGger Contributors", email = "dagr@example.com" },
 ]
-keywords = ["econometrics", "causal-inference", "difference-in-differences", "instrumental-variables", "MCP"]
+keywords = ["econometrics", "causal-inference", "difference-in-differences", "instrumental-variables", "MCP", "DAG", "causal-DAG"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -51,11 +51,15 @@ dev = [
 ]
 
 [project.scripts]
+dagr = "dagr.cli_entry:app"
 econguard = "econguard.cli:app"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/econguard", "src/dagr"]
 
 [tool.ruff]
 line-length = 100
