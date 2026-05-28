@@ -13,13 +13,11 @@
 
 *Your AI agent doesn't test for parallel trends. DAGger does.*
 
-[![CI](https://github.com/your-org/dagr/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/dagr/actions)
+
 [![PyPI version](https://badge.fury.io/py/dagr.svg)](https://badge.fury.io/py/dagr)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-3776ab.svg)](https://python.org)
-[![mypy strict](https://img.shields.io/badge/mypy-strict-2a6db5)](https://mypy-lang.org)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-330%2B-brightgreen)](tests/)
 
 [**Quickstart**](#quickstart) · [**Why DAGger?**](#why-dagr) · [**Architecture**](#architecture) · [**MCP Server**](#mcp-server) · [**References**](#references)
 
