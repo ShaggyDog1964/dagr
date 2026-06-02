@@ -1,5 +1,5 @@
 [project]
-name = "econguard"
+name = "dagr-py"
 version = "0.1.0"
 description = "The identification contract engine for the LLM era."
 readme = "README.md"

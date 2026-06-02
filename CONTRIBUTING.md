@@ -19,7 +19,7 @@ uv run pre-commit install
 
 Verify your environment:
 ```bash
-dagr version                              # DAGger X.Y.Z  (package: dagr)
+dagr version                              # DAGger X.Y.Z  (package: dagr-py)
 uv run pytest tests/ -q                  # all tests pass
 uv run mypy src/econguard/ src/dagr/     # zero errors
 uv run ruff check src/ tests/            # zero violations

@@ -644,6 +644,78 @@ wheels = [
 ]
 
 [[package]]
+name = "dagr-py"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "fastapi" },
+    { name = "mcp" },
+    { name = "numpy" },
+    { name = "polars" },
+    { name = "pydantic" },
+    { name = "rich" },
+    { name = "scipy" },
+    { name = "statsmodels" },
+    { name = "structlog" },
+    { name = "uvicorn" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "hypothesis" },
+    { name = "ipykernel" },
+    { name = "jupyter" },
+    { name = "matplotlib" },
+    { name = "mypy" },
+    { name = "nbconvert" },
+    { name = "pre-commit" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "ruff" },
+    { name = "twine" },
+]
+estimators = [
+    { name = "doubleml" },
+    { name = "linearmodels" },
+    { name = "pyfixest" },
+]
+r-bridge = [
+    { name = "rpy2" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "doubleml", marker = "extra == 'estimators'", specifier = ">=0.9" },
+    { name = "fastapi", specifier = ">=0.111" },
+    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
+    { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
+    { name = "ipykernel", marker = "extra == 'dev'", specifier = ">=6.0" },
+    { name = "jupyter", marker = "extra == 'dev'", specifier = ">=1.0" },
+    { name = "linearmodels", marker = "extra == 'estimators'", specifier = ">=6.0" },
+    { name = "matplotlib", marker = "extra == 'dev'", specifier = ">=3.8" },
+    { name = "mcp", specifier = ">=1.0" },
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
+    { name = "nbconvert", marker = "extra == 'dev'", specifier = ">=7.0" },
+    { name = "numpy", specifier = ">=2.0" },
+    { name = "polars", specifier = ">=1.0" },
+    { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.7" },
+    { name = "pydantic", specifier = ">=2.7" },
+    { name = "pyfixest", marker = "extra == 'estimators'", specifier = ">=0.25" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
+    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0" },
+    { name = "rich", specifier = ">=13.0" },
+    { name = "rpy2", marker = "extra == 'r-bridge'", specifier = ">=3.5" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
+    { name = "scipy", specifier = ">=1.13" },
+    { name = "statsmodels", specifier = ">=0.14" },
+    { name = "structlog", specifier = ">=24.0" },
+    { name = "twine", marker = "extra == 'dev'", specifier = ">=5.0" },
+    { name = "uvicorn", specifier = ">=0.30" },
+]
+provides-extras = ["estimators", "r-bridge", "dev"]
+
+[[package]]
 name = "debugpy"
 version = "1.8.20"
 source = { registry = "https://pypi.org/simple" }
@@ -721,78 +793,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/12/fa/bd4873db92accc579
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c2/90/a399dc3db1b7e4fec9ce14de4e1878bf410163150a5e06a463f8c277c92f/doubleml-0.11.2-py3-none-any.whl", hash = "sha256:74fc8f06546863319ab4c856a54c112a52c7d384430f3d24a8ecdcbe8280b5c5", size = 603528, upload-time = "2026-01-19T09:41:20.628Z" },
 ]
-
-[[package]]
-name = "econguard"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "fastapi" },
-    { name = "mcp" },
-    { name = "numpy" },
-    { name = "polars" },
-    { name = "pydantic" },
-    { name = "rich" },
-    { name = "scipy" },
-    { name = "statsmodels" },
-    { name = "structlog" },
-    { name = "uvicorn" },
-]
-
-[package.optional-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "hypothesis" },
-    { name = "ipykernel" },
-    { name = "jupyter" },
-    { name = "matplotlib" },
-    { name = "mypy" },
-    { name = "nbconvert" },
-    { name = "pre-commit" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "ruff" },
-    { name = "twine" },
-]
-estimators = [
-    { name = "doubleml" },
-    { name = "linearmodels" },
-    { name = "pyfixest" },
-]
-r-bridge = [
-    { name = "rpy2" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "doubleml", marker = "extra == 'estimators'", specifier = ">=0.9" },
-    { name = "fastapi", specifier = ">=0.111" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
-    { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
-    { name = "ipykernel", marker = "extra == 'dev'", specifier = ">=6.0" },
-    { name = "jupyter", marker = "extra == 'dev'", specifier = ">=1.0" },
-    { name = "linearmodels", marker = "extra == 'estimators'", specifier = ">=6.0" },
-    { name = "matplotlib", marker = "extra == 'dev'", specifier = ">=3.8" },
-    { name = "mcp", specifier = ">=1.0" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
-    { name = "nbconvert", marker = "extra == 'dev'", specifier = ">=7.0" },
-    { name = "numpy", specifier = ">=2.0" },
-    { name = "polars", specifier = ">=1.0" },
-    { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.7" },
-    { name = "pydantic", specifier = ">=2.7" },
-    { name = "pyfixest", marker = "extra == 'estimators'", specifier = ">=0.25" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0" },
-    { name = "rich", specifier = ">=13.0" },
-    { name = "rpy2", marker = "extra == 'r-bridge'", specifier = ">=3.5" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
-    { name = "scipy", specifier = ">=1.13" },
-    { name = "statsmodels", specifier = ">=0.14" },
-    { name = "structlog", specifier = ">=24.0" },
-    { name = "twine", marker = "extra == 'dev'", specifier = ">=5.0" },
-    { name = "uvicorn", specifier = ">=0.30" },
-]
-provides-extras = ["estimators", "r-bridge", "dev"]
 
 [[package]]
 name = "executing"

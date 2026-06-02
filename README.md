@@ -14,7 +14,7 @@
 *Your AI agent doesn't test for parallel trends. DAGger does.*
 
 
-[![PyPI version](https://badge.fury.io/py/dagr.svg)](https://badge.fury.io/py/dagr)
+[![PyPI version](https://badge.fury.io/py/dagr-py.svg)](https://badge.fury.io/py/dagr-py)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-3776ab.svg)](https://python.org)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
@@ -115,11 +115,11 @@ Three principles:
 ### Install
 
 ```bash
-pip install dagr
+pip install dagr-py
 # With estimators (pyfixest, linearmodels, doubleml):
-pip install "dagr[estimators]"
+pip install "dagr-py[estimators]"
 # With R bridge (HonestDiD, rdrobust, synthdid):
-pip install "dagr[r-bridge]"
+pip install "dagr-py[r-bridge]"
 ```
 
 ### DiD in 5 steps
@@ -334,16 +334,16 @@ The demo notebook `notebooks/01_the_llm_got_it_wrong.ipynb` walks through a real
 
 ```bash
 # Core (contracts, validators, sensitivity, ledger, MCP, CLI)
-pip install dagr
+pip install dagr-py
 
 # With real estimators (pyfixest, linearmodels, doubleml)
-pip install "dagr[estimators]"
+pip install "dagr-py[estimators]"
 
 # With R bridge (HonestDiD LP bounds, rdrobust, synthdid)
-pip install "dagr[r-bridge]"
+pip install "dagr-py[r-bridge]"
 
 # Full installation
-pip install "dagr[estimators,r-bridge]"
+pip install "dagr-py[estimators,r-bridge]"
 ```
 
 ---

@@ -13,7 +13,9 @@ Initial release of DAGger — the identification contract engine for the LLM era
 ### Added
 
 #### Package
-- Rebranded from EconGuard to **DAGger** (`pip install dagr`)
+- Rebranded from EconGuard to **DAGger** (`pip install dagr-py`)
+- PyPI distribution name: `dagr-py` (the `dagr` name on PyPI is an unrelated project)
+- Python import name: `import dagr as dg` (unchanged)
 - `dagr` namespace package re-exports the full `econguard` API
 - `dagr` CLI command (alongside `econguard` for backward compatibility)
 - `import dagr as dg` works as the primary user import surface
