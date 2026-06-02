@@ -26,6 +26,7 @@ dependencies = [
     "scipy>=1.13",
     "statsmodels>=0.14",
     "numpy>=2.0",
+    "pyarrow>=24.0.0",
 ]
 
 [project.optional-dependencies]
@@ -67,6 +68,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "ANN", "B", "SIM"]
+ignore = [
+    "ANN401",  # dynamically typed expressions (Any) — needed in some Pydantic validators
+]
 
 [tool.ruff.lint.per-file-ignores]
 "src/econguard/__init__.py" = ["ANN"]
@@ -92,7 +96,7 @@ select = ["E", "F", "I", "N", "W", "UP", "ANN", "B", "SIM"]
 "src/econguard/bridge/r_bridge.py" = ["ANN401"]
 # ANN401: model_validator(mode="before") signature requires Any -> Any
 "src/econguard/estimators/results.py" = ["ANN401"]
-"tests/**/*.py" = ["ANN", "S101", "B017", "ANN001", "ANN201"]
+"tests/**/*.py" = ["ANN", "S101", "B017", "ANN001", "ANN201", "E501"]
 "notebooks/**/*.py" = ["ANN", "S101", "E402", "F401", "T201"]
 
 [tool.mypy]
@@ -106,8 +110,33 @@ warn_unused_ignores = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=econguard --cov-report=term-missing --cov-fail-under=80"
+markers = [
+    "slow: mark test as slow-running (not included in default suite)",
+    "r_bridge: mark test as requiring R, rpy2, and HonestDiD",
+    "benchmark: mark test as a performance benchmark",
+]
 
 [tool.coverage.run]
+source = ["econguard"]
 omit = [
-    "src/econguard/server/mcp_server.py",  # requires live MCP transport; tested via integration
+    "*/tests/*",
+    "*/conftest.py",
+    "src/econguard/server/mcp_server.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
+    "def __repr__",
+]
+
+[tool.coverage.paths]
+econguard = [
+    "src/econguard",
+    "*/site-packages/econguard",
 ]

@@ -2,8 +2,6 @@
 """Unit tests for the estimator dispatcher decision tree."""
 from __future__ import annotations
 
-import pytest
-
 from econguard.contracts.did import DiffInDiffContract
 from econguard.contracts.iv import IVContract
 from econguard.estimators.did import (
@@ -14,7 +12,6 @@ from econguard.estimators.did import (
 from econguard.estimators.dispatcher import dispatch_did_estimator, dispatch_iv_estimator
 from econguard.estimators.iv import GMMIVEstimator, LIMLEstimator, TwoSLSEstimator
 from econguard.types import Assumption, Estimand, TreatmentTiming
-
 
 # ── Shared contract builders ───────────────────────────────────────────────────
 

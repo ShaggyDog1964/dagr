@@ -2,7 +2,6 @@
 """Integration tests for DiD estimators against synthetic DGP fixtures."""
 from __future__ import annotations
 
-import pytest
 import polars as pl
 
 from econguard.contracts.did import DiffInDiffContract
@@ -13,7 +12,6 @@ from econguard.estimators.did import (
 )
 from econguard.estimators.results import EconGuardResults
 from econguard.types import Assumption, Estimand, IdentificationStrategy, TreatmentTiming
-
 
 # ── Shared contract builders ───────────────────────────────────────────────────
 

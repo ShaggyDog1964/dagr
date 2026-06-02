@@ -19,7 +19,7 @@ from scipy.stats import norm
 
 from econguard.estimators.base import BaseEstimator
 from econguard.estimators.results import EconGuardResults, PointEstimate
-from econguard.exceptions import EconGuardError
+from econguard.exceptions import EstimatorDispatchError
 from econguard.types import IdentificationStrategy
 
 if TYPE_CHECKING:
@@ -33,9 +33,10 @@ def _require_linearmodels() -> Any:
         import linearmodels.iv as lm_iv  # type: ignore[import-untyped]
         return lm_iv
     except ImportError as exc:
-        raise EconGuardError(
-            "linearmodels is required for IV estimators. "
-            "Install with: pip install 'econguard[estimators]'"
+        raise EstimatorDispatchError(
+            "linearmodels is required for IV estimators but is not installed.\n"
+            "Install it with: pip install 'dagr-py[estimators]'\n"
+            "Or directly:     pip install linearmodels"
         ) from exc
 
 

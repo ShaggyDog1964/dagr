@@ -28,7 +28,7 @@ from scipy.stats import norm
 
 from econguard.estimators.base import BaseEstimator
 from econguard.estimators.results import EconGuardResults, PointEstimate
-from econguard.exceptions import EconGuardError
+from econguard.exceptions import EconGuardError, EstimatorDispatchError
 from econguard.types import IdentificationStrategy
 
 if TYPE_CHECKING:
@@ -142,9 +142,10 @@ class TwoWayFEEstimator(BaseEstimator):
         try:
             import pyfixest as pf  # type: ignore[import-untyped]
         except ImportError as exc:
-            raise EconGuardError(
-                "pyfixest is required for TwoWayFEEstimator. "
-                "Install with: pip install 'econguard[estimators]'"
+            raise EstimatorDispatchError(
+                "pyfixest is required for TwoWayFEEstimator but is not installed.\n"
+                "Install it with: pip install 'dagr-py[estimators]'\n"
+                "Or directly:     pip install pyfixest"
             ) from exc
 
         c = self._contract

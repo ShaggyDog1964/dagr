@@ -465,3 +465,30 @@ def r_available() -> bool:
         return True
     except Exception:
         return False
+
+
+@pytest.fixture(scope="session")
+def did_large_panel() -> pl.DataFrame:
+    """
+    Large panel DGP for performance testing.
+    N=2000 units, T=20 periods, treatment at t=10.
+    ~40,000 observations — realistic for county-year panels.
+    Used by benchmark tests only (session scope for efficiency).
+    """
+    n, t = 2000, 20
+    rng_large = np.random.default_rng(99)
+    unit_ids = np.repeat(np.arange(n), t)
+    time_ids = np.tile(np.arange(t), n)
+    treated = (unit_ids >= 1000).astype(float)
+    post = (time_ids >= 10).astype(float)
+    unit_fe = np.repeat(rng_large.normal(0, 1, n), t)
+    time_fe = np.tile(np.linspace(-1, 1, t), n)
+    noise = rng_large.normal(0, 0.3, n * t)
+    y = 2.0 + unit_fe + time_fe - 0.50 * treated * post + noise
+    return pl.DataFrame({
+        "unit": unit_ids.astype(int),
+        "year": time_ids.astype(int),
+        "treated": treated,
+        "post": post,
+        "y": y,
+    })

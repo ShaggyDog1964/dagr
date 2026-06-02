@@ -2,14 +2,12 @@
 """Integration tests for IV estimators against synthetic DGP fixtures."""
 from __future__ import annotations
 
-import pytest
 import polars as pl
 
 from econguard.contracts.iv import IVContract
 from econguard.estimators.iv import GMMIVEstimator, LIMLEstimator, TwoSLSEstimator
 from econguard.estimators.results import EconGuardResults
 from econguard.types import Assumption, Estimand, IdentificationStrategy
-
 
 # ── Shared contract builders ───────────────────────────────────────────────────
 

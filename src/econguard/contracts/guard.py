@@ -3,8 +3,14 @@
 @requires_contract — enforcement decorator for EconGuard estimator functions.
 
 Ensures that any estimator function is only called within an active AuditLedger
-context that has recorded a validated contract. Uses threading.local() so that
-the enforcement is thread-safe without global shared state.
+context that has recorded a validated contract. Uses contextvars.ContextVar so
+that the enforcement is isolated per asyncio task AND per thread — correct in:
+  - Synchronous Python code (each call stack)
+  - FastAPI async handlers (each concurrent request has its own task context)
+  - Multi-threaded servers (each thread has its own context)
+
+threading.local() would be broken in async FastAPI because concurrent requests
+can share the same OS thread, causing contract context to leak between requests.
 
 Usage
 -----
@@ -24,9 +30,9 @@ Usage
 from __future__ import annotations
 
 import functools
-import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from econguard.exceptions import ContractViolationError
@@ -36,20 +42,17 @@ if TYPE_CHECKING:
 
 F = TypeVar("F", bound=Callable[..., Any])
 
-# Thread-local storage for the active contract stack
-_local: threading.local = threading.local()
-
-
-def _get_stack() -> list[Any]:
-    """Return the current thread's contract stack (creates it if missing)."""
-    if not hasattr(_local, "contract_stack"):
-        _local.__dict__["contract_stack"] = []
-    return cast(list[Any], _local.__dict__["contract_stack"])
+# ContextVar holding an immutable tuple (the contract stack).
+# Using a tuple ensures no shared mutable state between asyncio tasks —
+# each task inherits a copy of the context, and we always replace (never mutate).
+_contract_stack: ContextVar[tuple[Any, ...]] = ContextVar(
+    "_contract_stack", default=()
+)
 
 
 def _set_active_contract(contract: IdentificationContract | None) -> None:
     """
-    Push or pop the active contract for the current thread.
+    Push or pop the active contract for the current asyncio task / thread.
 
     Called by AuditLedger to integrate the guard with the ledger context manager.
 
@@ -59,11 +62,11 @@ def _set_active_contract(contract: IdentificationContract | None) -> None:
         Pass an IdentificationContract to push it onto the stack (activate).
         Pass None to pop the innermost contract (deactivate).
     """
-    stack = _get_stack()
+    stack = _contract_stack.get()
     if contract is not None:
-        stack.append(contract)
-    elif stack:
-        stack.pop()
+        _contract_stack.set(stack + (contract,))
+    else:
+        _contract_stack.set(stack[:-1] if stack else ())
 
 
 def _get_active_contract() -> IdentificationContract | None:
@@ -73,16 +76,15 @@ def _get_active_contract() -> IdentificationContract | None:
 
 def get_active_contract() -> IdentificationContract | None:
     """
-    Return the innermost active contract for the current thread, or None.
+    Return the innermost active contract for the current task/thread, or None.
 
     Returns
     -------
     IdentificationContract | None
-        The contract at the top of the thread-local stack, or None if the stack
-        is empty (no active contract context).
+        The contract at the top of the context stack, or None if empty.
     """
-    stack = _get_stack()
-    return stack[-1] if stack else None
+    stack = _contract_stack.get()
+    return cast("IdentificationContract | None", stack[-1] if stack else None)
 
 
 @contextmanager
@@ -90,9 +92,10 @@ def activate_contract(
     contract: IdentificationContract,
 ) -> Generator[IdentificationContract, None, None]:
     """
-    Context manager that makes *contract* the active contract for this thread.
+    Context manager that makes *contract* the active contract for this task/thread.
 
     Contracts can be nested; the innermost contract is active.
+    Uses ContextVar token reset for correct async isolation.
 
     Parameters
     ----------
@@ -104,12 +107,12 @@ def activate_contract(
     IdentificationContract
         The same contract passed in.
     """
-    stack = _get_stack()
-    stack.append(contract)
+    stack = _contract_stack.get()
+    token = _contract_stack.set(stack + (contract,))
     try:
         yield contract
     finally:
-        stack.pop()
+        _contract_stack.reset(token)
 
 
 def requires_contract(fn: F) -> F:
@@ -119,7 +122,7 @@ def requires_contract(fn: F) -> F:
     Raises
     ------
     ContractViolationError
-        If called without an active contract in the current thread.
+        If called without an active contract in the current task/thread.
 
     Examples
     --------
